@@ -23,9 +23,6 @@ jobs:
             -o build/WinDock.app/Contents/MacOS/WinDock
           cp Info.plist build/WinDock.app/Contents/Info.plist
           plutil -lint build/WinDock.app/Contents/Info.plist
-          # SMAppService requires a code-signed app. Use an ad-hoc signature (no Developer ID needed).
-          codesign --force --deep --sign - --timestamp=none build/WinDock.app
-          codesign --verify --deep --strict --verbose=2 build/WinDock.app
           file build/WinDock.app/Contents/MacOS/WinDock
 
       - name: Create app icon
@@ -51,6 +48,13 @@ jobs:
 
           iconutil -c icns "$ICONSET" -o "$RESOURCES/WinDock.icns"
           file "$RESOURCES/WinDock.icns"
+
+      - name: Sign app
+        run: |
+          set -euo pipefail
+          # Sign only after the icon resource has been added to the app bundle.
+          codesign --force --deep --sign - --timestamp=none build/WinDock.app
+          codesign --verify --deep --strict --verbose=2 build/WinDock.app
 
       - name: Package app
         run: |
