@@ -1,4 +1,4 @@
-name: Build WinDock
+name: Build WinDock.app
 
 on:
   workflow_dispatch:
