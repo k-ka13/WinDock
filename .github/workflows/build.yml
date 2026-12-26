@@ -28,6 +28,30 @@ jobs:
           codesign --verify --deep --strict --verbose=2 build/WinDock.app
           file build/WinDock.app/Contents/MacOS/WinDock
 
+      - name: Create app icon
+        run: |
+          set -euo pipefail
+          ICON_SOURCE="Sources/WinDock-AppIcon-HQ.png"
+          ICONSET="build/WinDock.iconset"
+          RESOURCES="build/WinDock.app/Contents/Resources"
+
+          test -f "$ICON_SOURCE"
+          mkdir -p "$ICONSET" "$RESOURCES"
+
+          sips -z 16 16 "$ICON_SOURCE" --out "$ICONSET/icon_16x16.png" >/dev/null
+          sips -z 32 32 "$ICON_SOURCE" --out "$ICONSET/icon_16x16@2x.png" >/dev/null
+          sips -z 32 32 "$ICON_SOURCE" --out "$ICONSET/icon_32x32.png" >/dev/null
+          sips -z 64 64 "$ICON_SOURCE" --out "$ICONSET/icon_32x32@2x.png" >/dev/null
+          sips -z 128 128 "$ICON_SOURCE" --out "$ICONSET/icon_128x128.png" >/dev/null
+          sips -z 256 256 "$ICON_SOURCE" --out "$ICONSET/icon_128x128@2x.png" >/dev/null
+          sips -z 256 256 "$ICON_SOURCE" --out "$ICONSET/icon_256x256.png" >/dev/null
+          sips -z 512 512 "$ICON_SOURCE" --out "$ICONSET/icon_256x256@2x.png" >/dev/null
+          sips -z 512 512 "$ICON_SOURCE" --out "$ICONSET/icon_512x512.png" >/dev/null
+          sips -z 1024 1024 "$ICON_SOURCE" --out "$ICONSET/icon_512x512@2x.png" >/dev/null
+
+          iconutil -c icns "$ICONSET" -o "$RESOURCES/WinDock.icns"
+          file "$RESOURCES/WinDock.icns"
+
       - name: Package app
         run: |
           cd build

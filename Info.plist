@@ -6,6 +6,8 @@
     <string>WinDock</string>
     <key>CFBundleIdentifier</key>
     <string>com.kka13.WinDock</string>
+    <key>CFBundleIconFile</key>
+    <string>WinDock.icns</string>
     <key>CFBundleName</key>
     <string>WinDock</string>
     <key>CFBundlePackageType</key>
