@@ -7,17 +7,17 @@ enum LoginItem {
     private static let promptedKey = "loginItemApprovalPromptShown"
     static func registerIfNeeded() {
         guard Bundle.main.bundleURL.pathExtension == "app" else {
-            NSLog("DockToggle: launch item requires an .app bundle.")
+            NSLog("WinDock: launch item requires an .app bundle.")
             return
         }
         let service = SMAppService.mainApp
         if service.status == .enabled { return }
         if service.status == .requiresApproval { notifyApprovalNeeded(); return }
         do { try service.register() }
-        catch { NSLog("DockToggle: login registration failed: %@", error.localizedDescription) }
+        catch { NSLog("WinDock: login registration failed: %@", error.localizedDescription) }
         if service.status == .requiresApproval { notifyApprovalNeeded() }
         else if service.status != .enabled {
-            NSLog("DockToggle: login item is not enabled (status %d).", service.status.rawValue)
+            NSLog("WinDock: login item is not enabled (status %d).", service.status.rawValue)
         }
     }
     private static func notifyApprovalNeeded() {
@@ -26,8 +26,8 @@ enum LoginItem {
         DispatchQueue.main.async {
             NSApplication.shared.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Разрешите автозапуск DockToggle"
-            alert.informativeText = "Включите DockToggle в System Settings → General → Login Items."
+            alert.messageText = "Разрешите автозапуск WinDock"
+            alert.informativeText = "Включите WinDock в System Settings → General → Login Items."
             alert.addButton(withTitle: "Открыть настройки")
             alert.addButton(withTitle: "Позже")
             if alert.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
@@ -35,12 +35,12 @@ enum LoginItem {
     }
 }
 private func acquireInstanceLock() -> Int32? {
-    let path = NSTemporaryDirectory() + "local.docktoggle.lock"
+    let path = NSTemporaryDirectory() + "local.windock.lock"
     let fd = open(path, O_CREAT | O_RDWR, 0o600)
     guard fd >= 0, flock(fd, LOCK_EX | LOCK_NB) == 0 else { return nil }
     return fd
 }
-final class DockToggle: NSObject, NSApplicationDelegate {
+final class WinDock: NSObject, NSApplicationDelegate {
     private enum Action { case minimize(AXUIElement), restore(AXUIElement) }
     private struct Pending {
         let pid: pid_t
@@ -63,14 +63,14 @@ final class DockToggle: NSObject, NSApplicationDelegate {
     private var minimizedWindows: [pid_t: [AXUIElement]] = [:]
     private var lastActionTime: [pid_t: TimeInterval] = [:]
     func applicationDidFinishLaunching(_ note: Notification) {
-        NSLog("DockToggle: started.")
+        NSLog("WinDock: started.")
         requestAccessibility()
         LoginItem.registerIfNeeded()
         setTimeout(systemElement)
         mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] in
             self?.handle($0)
         }
-        if mouseMonitor == nil { NSLog("DockToggle: global mouse monitor unavailable.") }
+        if mouseMonitor == nil { NSLog("WinDock: global mouse monitor unavailable.") }
         terminationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -87,7 +87,7 @@ final class DockToggle: NSObject, NSApplicationDelegate {
         guard !AXIsProcessTrusted() else { return }
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
-        NSLog("DockToggle: enable it in System Settings > Privacy & Security > Accessibility.")
+        NSLog("WinDock: enable it in System Settings > Privacy & Security > Accessibility.")
     }
 
     private func handle(_ event: NSEvent) {
@@ -150,19 +150,19 @@ final class DockToggle: NSObject, NSApplicationDelegate {
             if result == .success {
                 remember(window, pid: click.pid)
                 lastActionTime[click.pid] = ProcessInfo.processInfo.systemUptime
-            } else { NSLog("DockToggle: minimize failed (AX %d).", result.rawValue) }
+            } else { NSLog("WinDock: minimize failed (AX %d).", result.rawValue) }
         case .restore(let window):
             guard visibleWindowState(app) == false, windowState(window) == .minimized else { return }
             runningApp.activate(options: [.activateIgnoringOtherApps])
             let result = setMinimized(window, false)
             guard result == .success else {
-                NSLog("DockToggle: restore failed (AX %d).", result.rawValue)
+                NSLog("WinDock: restore failed (AX %d).", result.rawValue)
                 return
             }
             forget(window, pid: click.pid)
             lastActionTime[click.pid] = ProcessInfo.processInfo.systemUptime
             let raised = AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-            if raised != .success { NSLog("DockToggle: raise failed (AX %d).", raised.rawValue) }
+            if raised != .success { NSLog("WinDock: raise failed (AX %d).", raised.rawValue) }
         }
     }
 
@@ -227,7 +227,7 @@ final class DockToggle: NSObject, NSApplicationDelegate {
 
     private func setTimeout(_ element: AXUIElement) {
         let error = AXUIElementSetMessagingTimeout(element, axTimeout)
-        if error != .success { NSLog("DockToggle: set AX timeout failed (%d).", error.rawValue) }
+        if error != .success { NSLog("WinDock: set AX timeout failed (%d).", error.rawValue) }
     }
 
     private func beginAXBudget() {
@@ -279,7 +279,7 @@ final class DockToggle: NSObject, NSApplicationDelegate {
 let instanceLock = acquireInstanceLock()
 guard instanceLock != nil else { exit(0) }
 let application = NSApplication.shared
-let delegate = DockToggle()
+let delegate = WinDock()
 application.setActivationPolicy(.accessory)
 application.delegate = delegate
 application.run()

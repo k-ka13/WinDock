@@ -1,4 +1,4 @@
-name: Build DockToggle
+name: Build WinDock
 
 on:
   workflow_dispatch:
@@ -17,32 +17,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build DockToggle
+      - name: Build WinDock
         run: |
           set -euo pipefail
-          mkdir -p build/DockToggle.app/Contents/MacOS
+          mkdir -p build/WinDock.app/Contents/MacOS
           swiftc -O -target x86_64-apple-macos13.0 \
             Sources/main.swift \
             -framework AppKit \
             -framework ApplicationServices \
             -framework CoreGraphics \
-            -o build/DockToggle.app/Contents/MacOS/DockToggle
-          cp Info.plist build/DockToggle.app/Contents/Info.plist
-          plutil -lint build/DockToggle.app/Contents/Info.plist
+            -o build/WinDock.app/Contents/MacOS/WinDock
+          cp Info.plist build/WinDock.app/Contents/Info.plist
+          plutil -lint build/WinDock.app/Contents/Info.plist
           # SMAppService requires a code-signed app. Use an ad-hoc signature (no Developer ID needed).
-          codesign --force --deep --sign - --timestamp=none build/DockToggle.app
-          codesign --verify --deep --strict --verbose=2 build/DockToggle.app
-          file build/DockToggle.app/Contents/MacOS/DockToggle
+          codesign --force --deep --sign - --timestamp=none build/WinDock.app
+          codesign --verify --deep --strict --verbose=2 build/WinDock.app
+          file build/WinDock.app/Contents/MacOS/WinDock
 
       - name: Package app
         run: |
           cd build
-          ditto -c -k --sequesterRsrc --keepParent DockToggle.app DockToggle-intel.zip
+          ditto -c -k --sequesterRsrc --keepParent WinDock.app WinDock-intel.zip
 
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
-          name: DockToggle-intel
-          path: build/DockToggle-intel.zip
+          name: WinDock-intel
+          path: build/WinDock-intel.zip
           if-no-files-found: error
           retention-days: 14
